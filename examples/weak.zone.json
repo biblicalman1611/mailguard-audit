@@ -1,0 +1,75 @@
+{
+  "records": {
+    "example.com": {
+      "MX": [
+        "10 mail.example.com.",
+        "20 backup.example.net."
+      ],
+      "TXT": [
+        "v=spf1 mx a include:_spf.example.net include:sender.example.org include:old-vendor.example.net ~all",
+        "site-verification=not-an-spf-record"
+      ]
+    },
+    "mail.example.com": {
+      "A": [
+        "192.0.2.25"
+      ]
+    },
+    "_spf.example.net": {
+      "TXT": [
+        "v=spf1 include:_netblocks.example.net include:_netblocks2.example.net include:_netblocks3.example.net ~all"
+      ]
+    },
+    "_netblocks.example.net": {
+      "TXT": [
+        "v=spf1 ip4:198.51.100.0/26 ~all"
+      ]
+    },
+    "_netblocks2.example.net": {
+      "TXT": [
+        "v=spf1 ip4:198.51.100.64/26 ~all"
+      ]
+    },
+    "_netblocks3.example.net": {
+      "TXT": [
+        "v=spf1 ip6:2001:db8:100::/48 ~all"
+      ]
+    },
+    "sender.example.org": {
+      "MX": [
+        "10 out.sender.example.org."
+      ],
+      "TXT": [
+        "v=spf1 a:out.sender.example.org mx include:spf.relay.example.org -all"
+      ]
+    },
+    "out.sender.example.org": {
+      "A": [
+        "203.0.113.10"
+      ]
+    },
+    "spf.relay.example.org": {
+      "TXT": [
+        "v=spf1 ip4:203.0.113.0/24 -all"
+      ]
+    },
+    "_dmarc.example.com": {
+      "TXT": [
+        "v=DMARC1; p=none; rua=mailto:reports@dmarc-vendor.example.org"
+      ]
+    },
+    "selector1._domainkey.example.com": {
+      "TXT": [
+        "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCvmKiOZcVK/ESZT2dFkuwWnSpln4AQ2usUuwOHV/zVCB0ImrGa5oYSZO5L2TE196dJeWVLHpwg8L5I/WLIi659plDKxyugG+e4zsenqz1XsEh/q4RTrifZMTAlv9PO6TgvJp0N0VCYqippBaFt5McYCv0KQtyLPph43ymGl6RyNQIDAQAB"
+      ]
+    },
+    "_mta-sts.example.com": {
+      "TXT": [
+        "v=STSv1; id=20260101000000"
+      ]
+    }
+  },
+  "http": {
+    "https://mta-sts.example.com/.well-known/mta-sts.txt": "version: STSv1\nmode: testing\nmx: mail.example.com\nmax_age: 86400\n"
+  }
+}

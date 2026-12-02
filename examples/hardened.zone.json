@@ -1,0 +1,54 @@
+{
+  "records": {
+    "example.org": {
+      "MX": [
+        "10 mx1.example.org.",
+        "20 mx2.example.org."
+      ],
+      "TXT": [
+        "v=spf1 ip4:192.0.2.0/28 include:_spf.example.net -all"
+      ]
+    },
+    "mx1.example.org": {
+      "A": [
+        "192.0.2.1"
+      ]
+    },
+    "mx2.example.org": {
+      "A": [
+        "192.0.2.2"
+      ],
+      "AAAA": [
+        "2001:db8::2"
+      ]
+    },
+    "_spf.example.net": {
+      "TXT": [
+        "v=spf1 ip4:198.51.100.0/24 -all"
+      ]
+    },
+    "_dmarc.example.org": {
+      "TXT": [
+        "v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.org; adkim=s; aspf=s"
+      ]
+    },
+    "selector1._domainkey.example.org": {
+      "TXT": [
+        "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6GQkgwXaWpz5LESFYYK8gWjU7gum9jMv6qpeJ/WI97Z6waDBFwEZlvcXDKOJfyzBrqRXIfFZYWEkjqAk4NoROBRBFv+xiWoung73bIZrHpGRMm07vNvNVWcJPwHfMx3yrRHguGSh9xzfUUa1qLos+tgaodZzqkOqialT/LMKDR47zkdMLpBzBVMeCNVKDzGSUFViG5vJE6VuTNpQ//AjooVJdRl6sOloOgnDGdFjJ0baM1vEDhavxzZFkLSOKFl/TNeRirMiI0Sc/rWy8ZBfjqXNBA5EJXaLE53bMKNnzdUmC1PYWPVXPwXQA54YPMInu8aw4Y3I8D0fpz84VqW0NQIDAQAB"
+      ]
+    },
+    "_mta-sts.example.org": {
+      "TXT": [
+        "v=STSv1; id=20260101000000"
+      ]
+    },
+    "_smtp._tls.example.org": {
+      "TXT": [
+        "v=TLSRPTv1; rua=mailto:tls-reports@example.org"
+      ]
+    }
+  },
+  "http": {
+    "https://mta-sts.example.org/.well-known/mta-sts.txt": "version: STSv1\nmode: enforce\nmx: mx1.example.org\nmx: mx2.example.org\nmax_age: 604800\n"
+  }
+}

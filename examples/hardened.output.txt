@@ -1,0 +1,17 @@
+mailguard-audit 0.1.0  example.org
+Spoofing risk: PASS    Findings: none
+
+DNS      resolvers: zone-file    queries: 57    divergent answers: 0
+SPF      v=spf1 ip4:192.0.2.0/28 include:_spf.example.net -all
+         lookups 1/10, void lookups 0/2, terminal -all (fail)
+         example.org  [total 1 lookup, -all]
+         `-- include:_spf.example.net  [1 lookup, -all]
+DMARC    v=DMARC1; p=reject; rua=mailto:dmarc-reports@example.org; adkim=s; aspf=s
+         grade PASS: policy reject, subdomains reject, pct 100, adkim s, aspf s, rua 1, ruf 0
+DKIM     selector1: rsa 2048 bits
+MX       10 mx1.example.org -> 192.0.2.1
+         20 mx2.example.org -> 192.0.2.2, 2001:db8::2
+MTA-STS  id 20260101000000, mode enforce, max_age 604800, mx mx1.example.org mx2.example.org
+TLS-RPT  mailto:tls-reports@example.org
+
+No findings.

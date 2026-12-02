@@ -1,0 +1,119 @@
+mailguard-audit 0.1.0  example.com
+Spoofing risk: HIGH    Findings: 4 high, 2 medium, 4 low
+
+DNS      resolvers: zone-file    queries: 68    divergent answers: 0
+SPF      v=spf1 mx a include:_spf.example.net include:sender.example.org include:old-vendor.example.net ~all
+         lookups 11/10, void lookups 2/2, terminal ~all (softfail)
+         example.com  [total 11 lookups, ~all]
+         |-- mx  [1 lookup]
+         |-- a  [1 lookup, void: no address records]
+         |-- include:_spf.example.net  [4 lookups, ~all]
+         |   |-- include:_netblocks.example.net  [1 lookup, ~all]
+         |   |-- include:_netblocks2.example.net  [1 lookup, ~all]
+         |   `-- include:_netblocks3.example.net  [1 lookup, ~all]
+         |-- include:sender.example.org  [4 lookups, -all]
+         |   |-- a:out.sender.example.org  [1 lookup]
+         |   |-- mx  [1 lookup]
+         |   `-- include:spf.relay.example.org  [1 lookup, -all]
+         `-- include:old-vendor.example.net  [NO SPF RECORD]
+DMARC    v=DMARC1; p=none; rua=mailto:reports@dmarc-vendor.example.org
+         grade HIGH: policy none, subdomains none, pct 100, adkim r, aspf r, rua 1, ruf 0
+DKIM     selector1: rsa 1024 bits
+MX       10 mail.example.com -> 192.0.2.25
+         20 backup.example.net -> NO ADDRESS RECORDS
+MTA-STS  id 20260101000000, mode testing, max_age 86400, mx mail.example.com
+TLS-RPT  no record
+
+Findings
+
+[HIGH] MG-DMARC-004  DMARC policy is p=none (monitoring only)
+  Receivers report authentication failures but deliver the mail anyway. Messages that spoof the
+  domain in the From header reach inboxes.
+  Evidence:
+    v=DMARC1; p=none; rua=mailto:reports@dmarc-vendor.example.org
+  Fix:
+    Review the aggregate reports until every legitimate sender passes SPF or DKIM with alignment.
+    Then enforce:
+    _dmarc.example.com. IN TXT "v=DMARC1; p=quarantine; rua=mailto:reports@dmarc-vendor.example.org"
+    Target state:
+    _dmarc.example.com. IN TXT "v=DMARC1; p=reject; rua=mailto:reports@dmarc-vendor.example.org"
+  Ref: https://www.rfc-editor.org/rfc/rfc7489#section-6.3
+
+[HIGH] MG-MX-001  MX host backup.example.net has no address records
+  Mail routed to this host cannot be delivered. If the name sits under a domain that has lapsed or
+  can be claimed by someone else, that party can receive mail for this domain.
+  Fix:
+    Remove the MX record for backup.example.net or restore its A/AAAA records.
+  Ref: https://www.rfc-editor.org/rfc/rfc5321#section-5.1
+
+[HIGH] MG-SPF-007  SPF needs 11 DNS lookups (limit is 10)
+  RFC 7208 section 4.6.4 caps include, a, mx, ptr, exists and redirect at 10 lookups per evaluation.
+  Past the cap receivers return permerror, so legitimate mail fails SPF and, under an enforcing
+  DMARC policy, can be rejected.
+  Fix:
+    Remove includes for services that no longer send mail, replace a/mx mechanisms with ip4/ip6
+    ranges where the addresses are stable, or move bulk senders to a subdomain with its own SPF
+    record.
+    Largest contributors: _spf.example.net (4), sender.example.org (4), old-vendor.example.net (1)
+  Ref: https://www.rfc-editor.org/rfc/rfc7208#section-4.6.4
+
+[HIGH] MG-SPF-011  include target old-vendor.example.net has no SPF record
+  An include whose target has no SPF record is a permerror (RFC 7208 section 5.2). If the target
+  domain has lapsed, whoever registers it can authorize their own servers to send as your domain.
+  Fix:
+    Remove include:old-vendor.example.net from the record at example.com, or restore the target
+    record.
+  Ref: https://www.rfc-editor.org/rfc/rfc7208#section-5.2
+
+[MEDIUM] MG-DKIM-003  DKIM key at selector "selector1" is 1024 bits
+  RFC 8301 sets 1024 bits as the minimum and says signers should use at least 2048 bits.
+  Fix:
+    Rotate to a 2048 bit key under a new selector, then revoke this one.
+  Ref: https://www.rfc-editor.org/rfc/rfc8301#section-3.2
+
+[MEDIUM] MG-STS-004  MX host is not listed in the MTA-STS policy
+  When the policy moves to enforce, senders will refuse to deliver to these hosts.
+  Evidence:
+    policy mx: mail.example.com
+    not covered: backup.example.net
+  Fix:
+    Add the hosts to the policy file and update the id in the DNS record:
+      mx: backup.example.net
+  Ref: https://www.rfc-editor.org/rfc/rfc8461#section-4.1
+
+[LOW] MG-DMARC-009  Report destination dmarc-vendor.example.org has not authorized reports for example.com
+  rua=mailto:reports@dmarc-vendor.example.org points at another organization. RFC 7489 section 7.1
+  requires that organization to publish a TXT record at
+  example.com._report._dmarc.dmarc-vendor.example.org; without it, compliant receivers do not send
+  the reports.
+  Fix:
+    Ask the operator of dmarc-vendor.example.org to publish:
+    example.com._report._dmarc.dmarc-vendor.example.org. IN TXT "v=DMARC1;"
+    Or switch to a report address inside your own domain.
+  Ref: https://www.rfc-editor.org/rfc/rfc7489#section-7.1
+
+[LOW] MG-SPF-006  SPF policy ends in ~all (softfail)
+  Softfail marks unlisted senders as suspicious but most receivers still accept the message.
+  Protection depends on an enforcing DMARC policy, which this domain does not have.
+  Evidence:
+    v=spf1 mx a include:_spf.example.net include:sender.example.org include:old-vendor.example.net ~all
+  Fix:
+    Enforce DMARC (p=quarantine or p=reject), and consider -all once every sender is listed:
+    example.com. IN TXT "v=spf1 mx a include:_spf.example.net include:sender.example.org include:old-vendor.example.net -all"
+  Ref: https://www.rfc-editor.org/rfc/rfc7208#section-8.5
+
+[LOW] MG-STS-003  MTA-STS mode is testing
+  In testing mode senders report failures but still deliver over an unvalidated or cleartext
+  connection.
+  Fix:
+    After TLS reports show no failures, change the policy file to "mode: enforce" and update the id
+    in the DNS record.
+  Ref: https://www.rfc-editor.org/rfc/rfc8461#section-5
+
+[LOW] MG-TLSRPT-001  No SMTP TLS reporting record is published
+  MTA-STS is deployed without TLS reporting, so delivery failures caused by the policy (or by an
+  attack) are invisible to the domain owner.
+  Fix:
+    Publish a report address:
+    _smtp._tls.example.com. IN TXT "v=TLSRPTv1; rua=mailto:tls-reports@example.com"
+  Ref: https://www.rfc-editor.org/rfc/rfc8460#section-3
