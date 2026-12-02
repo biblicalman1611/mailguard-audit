@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Unit tests
+        run: node --test
+
+      - name: Offline CLI smoke test (clean zone must exit 0)
+        run: node bin/mailguard-audit.js example.org --zone-file examples/hardened.zone.json --dkim
+
+      - name: Offline CLI smoke test (weak zone must exit 1)
+        run: |
+          set +e
+          node bin/mailguard-audit.js example.com --zone-file examples/weak.zone.json --dkim
+          code=$?
+          set -e
+          test "$code" -eq 1
+
+      - name: SARIF output parses and carries the expected results
+        run: |
+          node bin/mailguard-audit.js example.com --zone-file examples/weak.zone.json --dkim \
+            --format sarif --output weak.sarif --fail-on never
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const sarif = JSON.parse(readFileSync('weak.sarif', 'utf8'));
+            if (sarif.version !== '2.1.0') throw new Error('unexpected SARIF version');
+            if (sarif.runs[0].results.length !== 10) throw new Error('unexpected result count');
+          "
