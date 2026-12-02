@@ -1,0 +1,52 @@
+{
+  "name": "mailguard-audit",
+  "version": "0.1.0",
+  "description": "Passive email authentication and anti-spoofing posture auditor: SPF, DKIM, DMARC, MTA-STS, TLS-RPT and MX hygiene over dual-resolver DNS-over-HTTPS.",
+  "type": "module",
+  "bin": {
+    "mailguard-audit": "bin/mailguard-audit.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "README.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "demo": "node bin/mailguard-audit.js example.com --zone-file examples/weak.zone.json --dkim --fail-on never"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "security",
+    "defensive-security",
+    "email-security",
+    "spf",
+    "dkim",
+    "dmarc",
+    "mta-sts",
+    "tls-rpt",
+    "dns",
+    "doh",
+    "sarif",
+    "anti-spoofing"
+  ],
+  "author": "Adam Johnson <adam@fifthandseven.com> (https://fifthandseven.com/security)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/biblicalman1611/mailguard-audit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/biblicalman1611/mailguard-audit/issues"
+  },
+  "homepage": "https://github.com/biblicalman1611/mailguard-audit#readme"
+}
